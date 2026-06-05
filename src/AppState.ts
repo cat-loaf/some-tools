@@ -6,13 +6,15 @@ import { createJSONStorage, persist, type StateStorage } from "zustand/middlewar
 export const STORE_FILE = "app-state.json";
 export const STORE_KEY = "app-state";
 
+export const IN_DEV = true;
+
 export type Counter = {
   id: string;
   name: string;
   value: number;
 };
 
-export type ActiveTab = "settings" | "home" | "counters" | "debug";
+export type ActiveTab = "settings" | "home" | "counters" | string;
 
 export type WindowSize = {
   width: number;

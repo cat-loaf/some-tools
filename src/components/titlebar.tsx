@@ -4,11 +4,11 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { LogicalSize } from "@tauri-apps/api/dpi";
 import { Button } from "@/components/ui/button"
 import { ButtonGroup } from "@/components/ui/button-group"
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useNavigate } from "react-router-dom";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
-import { type ActiveTab, useAppState } from "@/AppState";
+import { type ActiveTab, useAppState, IN_DEV } from "@/AppState";
 
 const buttonSize = 20;
 
@@ -21,14 +21,16 @@ type TabConfig = {
 };
 
 const tabs: Record<ActiveTab, TabConfig> = {
-  settings: { width: 640, height: 480, icon: Settings01Icon, loc: "/settings" },
+  settings: { width: 300, height: 480, icon: Settings01Icon, loc: "/settings" },
   home: { width: 650, height: 375, name: "Home", icon: Home07Icon, loc: "/" },
-  counters: { width: 650, height: 375, name: "Counters", icon: OneSquareIcon, loc: "/counters" },
-  debug: { icon: Bug02Icon, loc: "/debug" },
+  counters: { width: 475, height: 375, name: "Counters", icon: OneSquareIcon, loc: "/counters" },
 };
 
+if (IN_DEV) {
+  tabs.debug = { icon: Bug02Icon, loc: "/debug" };
+}
+
 const Titlebar = () => {
-  const hasRestoredWindowSize = useRef(false);
   const activeTab = useAppState((state) => state.activeTab);
   const isPinned = useAppState((state) => state.alwaysOnTop);
   const hasHydrated = useAppState((state) => state.hasHydrated);
@@ -75,26 +77,8 @@ const Titlebar = () => {
     const tabWidth = tab.width;
     const tabHeight = tab.height;
 
-    void appWindow.setMinSize(new LogicalSize(tabWidth, tabHeight));
+    void appWindow.setSize(new LogicalSize(tabWidth, tabHeight));
 
-    if (hasRestoredWindowSize.current) {
-      void appWindow.setSize(new LogicalSize(tabWidth, tabHeight));
-      return;
-    }
-
-    hasRestoredWindowSize.current = true;
-    void appWindow.innerSize().then((size) => {
-      const savedSize = useAppState.getState().windowSize;
-      const savedWidth = savedSize?.width ?? size.width;
-      const savedHeight = savedSize?.height ?? size.height;
-
-      void appWindow.setSize(
-        new LogicalSize(
-          Math.max(savedWidth, tabWidth),
-          Math.max(savedHeight, tabHeight),
-        ),
-      );
-    });
   }, [activeTab, hasHydrated, navigate]);
 
   useEffect(() => {
@@ -122,14 +106,14 @@ const Titlebar = () => {
 
   return (
     <div
-      className="font-garet titlebar font-bold flex h-10 items-center bg-[#181818] text-white select-none border-b px-1"
-    >
-      <div data-tauri-drag-region className="pr-4 flex items-center gap-2 text-xs ml-1">
+      className="font-garet titlebar font-bold flex justify-between h-10 items-center bg-[#181818] text-white select-none border-b px-1 "
+      data-tauri-drag-region>
+      <div data-tauri-drag-region className="sm:pr-4 flex items-center gap-2 text-xs ml-1" >
         <img src="/icon-transparent.png" alt="Icon" className="w-6 h-6 select-none pointer-events-none" />
-        Kat's Tools
+        <span className="hidden sm:block">Kat's Tools</span>
       </div>
 
-      <div data-tauri-drag-region className="flex-1 h-full" />
+      {/* <div data-tauri-drag-region className="flex-1 h-full" /> */}
 
       <Tabs value={activeTab} onValueChange={handleTabChange}>
         <TabsList >
@@ -142,7 +126,7 @@ const Titlebar = () => {
         </TabsList>
       </Tabs>
 
-      <div data-tauri-drag-region className="flex-1 h-full" />
+      {/* <div data-tauri-drag-region className="flex-1 h-full" /> */}
 
 
       <ButtonGroup>
