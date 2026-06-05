@@ -1,89 +1,146 @@
-import { Cancel01Icon, MinusSignIcon, PinIcon, PinOffIcon, Settings01Icon, OneSquareIcon, Home07Icon } from "@hugeicons/core-free-icons";
+import { Cancel01Icon, MinusSignIcon, PinIcon, PinOffIcon, Settings01Icon, OneSquareIcon, Home07Icon, Bug02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { LogicalSize } from "@tauri-apps/api/dpi";
 import { Button } from "@/components/ui/button"
-import { ButtonGroup, ButtonGroupSeparator } from "@/components/ui/button-group"
-import { useEffect, useState } from "react";
+import { ButtonGroup } from "@/components/ui/button-group"
+import { useEffect, useRef } from "react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useNavigate } from "react-router-dom";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
+import { type ActiveTab, useAppState } from "@/AppState";
 
 const buttonSize = 20;
 
+type TabConfig = {
+  width?: number;
+  height?: number;
+  name?: string;
+  icon: typeof Settings01Icon;
+  loc: string;
+};
+
+const tabs: Record<ActiveTab, TabConfig> = {
+  settings: { width: 640, height: 480, icon: Settings01Icon, loc: "/settings" },
+  home: { width: 650, height: 375, name: "Home", icon: Home07Icon, loc: "/" },
+  counters: { width: 650, height: 375, name: "Counters", icon: OneSquareIcon, loc: "/counters" },
+  debug: { icon: Bug02Icon, loc: "/debug" },
+};
+
 const Titlebar = () => {
-  const [isPinned, setIsPinned] = useState(false);
-  const [activeTab, setActiveTab] = useState("home");
+  const hasRestoredWindowSize = useRef(false);
+  const activeTab = useAppState((state) => state.activeTab);
+  const isPinned = useAppState((state) => state.alwaysOnTop);
+  const hasHydrated = useAppState((state) => state.hasHydrated);
+  const setActiveTab = useAppState((state) => state.setActiveTab);
+  const setAlwaysOnTop = useAppState((state) => state.setAlwaysOnTop);
+  const setWindowSize = useAppState((state) => state.setWindowSize);
   const navigate = useNavigate();
 
   const togglePin = async () => {
     const window = await getCurrentWindow();
-    if (isPinned) {
-      await window.setAlwaysOnTop(false);
-    } else {
-      await window.setAlwaysOnTop(true);
-    }
-    setIsPinned(!isPinned);
-  }
-
-  const tabs = {
-    settings: { width: 30, height: 30, name: "", icon: Settings01Icon, loc: "/settings" },
-    home: { width: 60, height: 30, name: "Home", icon: Home07Icon, loc: "/" },
-    counters: { width: 480, height: 210, name: "Counters", icon: OneSquareIcon, loc: "/counters" },
+    const nextIsPinned = !isPinned;
+    await window.setAlwaysOnTop(nextIsPinned);
+    setAlwaysOnTop(nextIsPinned);
   }
 
   const handleTabChange = (value: string) => {
-    setActiveTab(value);
-    // set window minimum size based on tab
-    const tab = tabs[value as keyof typeof tabs];
-    if (tab) {
-      getCurrentWindow().setMinSize(new LogicalSize(tab.width, tab.height));
-      // if the new tab is smaller than the current window size, resize to fit
-      // check width and height separately
-      getCurrentWindow().innerSize().then(size => {
-        const newWidth = Math.max(size.width, tab.width);
-        const newHeight = Math.max(size.height, tab.height);
-        getCurrentWindow().setSize(new LogicalSize(newWidth, newHeight));
-      });
+    if (value in tabs) {
+      setActiveTab(value as ActiveTab);
     }
   }
 
-  // sync on mount to get real initial state
-  useState(() => {
-    const syncPinState = async () => {
-      const window = await getCurrentWindow();
-      const alwaysOnTop = await window.isAlwaysOnTop();
-      setIsPinned(alwaysOnTop);
+  useEffect(() => {
+    if (!hasHydrated) {
+      return;
     }
-    void syncPinState();
-  });
+
+    void getCurrentWindow().setAlwaysOnTop(isPinned);
+  }, [hasHydrated, isPinned]);
 
   useEffect(() => {
-    // use router to change page url based on active tab
-    navigate(`/${activeTab === "home" ? "" : activeTab}`);
-  }, [activeTab, navigate]);
+    if (!hasHydrated) {
+      return;
+    }
+
+    const tab = tabs[activeTab];
+    const appWindow = getCurrentWindow();
+
+    navigate(tab.loc);
+
+    if (tab.width === undefined || tab.height === undefined) {
+      return;
+    }
+
+    const tabWidth = tab.width;
+    const tabHeight = tab.height;
+
+    void appWindow.setMinSize(new LogicalSize(tabWidth, tabHeight));
+
+    if (hasRestoredWindowSize.current) {
+      void appWindow.setSize(new LogicalSize(tabWidth, tabHeight));
+      return;
+    }
+
+    hasRestoredWindowSize.current = true;
+    void appWindow.innerSize().then((size) => {
+      const savedSize = useAppState.getState().windowSize;
+      const savedWidth = savedSize?.width ?? size.width;
+      const savedHeight = savedSize?.height ?? size.height;
+
+      void appWindow.setSize(
+        new LogicalSize(
+          Math.max(savedWidth, tabWidth),
+          Math.max(savedHeight, tabHeight),
+        ),
+      );
+    });
+  }, [activeTab, hasHydrated, navigate]);
+
+  useEffect(() => {
+    if (!hasHydrated) {
+      return;
+    }
+
+    const appWindow = getCurrentWindow();
+    let unlisten: (() => void) | undefined;
+
+    void appWindow.innerSize().then((size) => {
+      setWindowSize({ width: size.width, height: size.height });
+    });
+
+    void appWindow.onResized(({ payload }) => {
+      setWindowSize({ width: payload.width, height: payload.height });
+    }).then((listener) => {
+      unlisten = listener;
+    });
+
+    return () => {
+      unlisten?.();
+    };
+  }, [hasHydrated, setWindowSize]);
 
   return (
     <div
       className="font-garet titlebar font-bold flex h-10 items-center bg-[#181818] text-white select-none border-b px-1"
     >
-      <div className="text-xs font-medium flex flex-column items-center gap-2 ml-1">
-        <div data-tauri-drag-region className="pr-4 flex items-center gap-2 ">
-          <img src="/icon-transparent.png" alt="Icon" className="w-6 h-6 select-none pointer-events-none" />
-          Kat's Tools
-        </div>
-
-        <Tabs defaultValue="home" value={activeTab} onValueChange={handleTabChange}>
-          <TabsList>
-            {Object.entries(tabs).map(([key, tab]) => (
-              <TabsTrigger key={key} value={key}>
-                <HugeiconsIcon icon={tab.icon} size={buttonSize} />
-                {tab.name}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
+      <div data-tauri-drag-region className="pr-4 flex items-center gap-2 text-xs ml-1">
+        <img src="/icon-transparent.png" alt="Icon" className="w-6 h-6 select-none pointer-events-none" />
+        Kat's Tools
       </div>
+
+      <div data-tauri-drag-region className="flex-1 h-full" />
+
+      <Tabs value={activeTab} onValueChange={handleTabChange}>
+        <TabsList >
+          {Object.entries(tabs).map(([key, tab]) => (
+            <TabsTrigger key={key} value={key}>
+              <HugeiconsIcon icon={tab.icon} size={buttonSize} />
+              {tab.name && <span className="hidden sm:block">{tab.name}</span>}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
 
       <div data-tauri-drag-region className="flex-1 h-full" />
 

@@ -1,0 +1,2 @@
+run:
+  pnpm tauri dev 

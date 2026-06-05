@@ -29,23 +29,21 @@
   user-select: none;
 }
 
-.app-content {
-  &::-webkit-scrollbar {
-    width: .7rem;
-    background: transparent;
-    border-radius: 0.5rem;
-  }
+::-webkit-scrollbar {
+  width: .6rem;
+  height: .6rem;
+  background: transparent;
+  border-radius: 0.5rem;
+}
 
-  &::-webkit-scrollbar-thumb {
-    background: #2f2f2f;
-    border-radius: 0.25rem;
-    transition: background 0.3s;
-  }
+::-webkit-scrollbar-thumb {
+  background: #2f2f2f;
+  border-radius: 2rem;
+  transition: background 0.3s;
+}
 
-  &::-webkit-scrollbar-thumb:hover {
-    background: #777;
-  }
-
+::-webkit-scrollbar-thumb:hover {
+  background: #777;
 }
 
 

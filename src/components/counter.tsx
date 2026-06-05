@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -9,72 +9,108 @@ import {
 } from "@/components/ui/card"
 
 import { HugeiconsIcon } from "@hugeicons/react";
-import { PlusSignIcon, MinusSignIcon, EqualSignIcon } from "@hugeicons/core-free-icons";
+import { PlusSignIcon, MinusSignIcon, EqualSignIcon, Delete02Icon } from "@hugeicons/core-free-icons";
+import { ButtonGroup } from "./ui/button-group";
+import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
 
 const Counter = ({
   name = "Counter",
   value,
   setValue,
+  setNameValue,
+  removeCounter,
   className,
 }: {
   name?: string;
   value?: number;
   setValue?: (value: number) => void;
+  setNameValue?: (name: string) => void;
+  removeCounter?: () => void;
   className?: string;
 }) => {
-  if (value === undefined || setValue === undefined) {
-    const [localValue, setLocalValue] = useState(0);
-    value = localValue;
-    setValue = setLocalValue;
-  }
+  const [localValue, setLocalValue] = useState(0);
+  const currentValue = value ?? localValue;
+  const updateValue = setValue ?? setLocalValue;
 
-  const [isEditing, setIsEditing] = useState(false);
+  const [isEditingNum, setIsEditingNum] = useState(false);
   const [inputValue, setInputValue] = useState("");
 
-  useEffect(() => {
-    if (!isEditing) {
-      setInputValue(value === 0 ? "" : String(value));
-    }
-  }, [value, isEditing]);
+  const [isEditingName, setIsEditingName] = useState(false);
+  const [nameInputValue, setNameInputValue] = useState(name);
+
 
   const saveValue = () => {
     const trimmed = inputValue.trim();
 
     if (trimmed === "") {
-      setValue(0);
+      updateValue(0);
     } else {
       const num = Number(trimmed);
-      setValue(Number.isNaN(num) ? value : num);
+      updateValue(Number.isNaN(num) ? currentValue : num);
     }
 
-    setIsEditing(false);
+    setIsEditingNum(false);
   };
 
   const cancelEdit = () => {
-    setInputValue(value === 0 ? "" : String(value));
-    setIsEditing(false);
+    setInputValue(currentValue === 0 ? "" : String(currentValue));
+    setIsEditingNum(false);
   };
+
+  const saveName = () => {
+    const trimmed = nameInputValue.trim();
+    setNameValue?.(trimmed === "" ? name : trimmed);
+    setIsEditingName(false);
+  }
+  const cancelNameEdit = () => {
+    setNameInputValue(name);
+    setIsEditingName(false);
+  }
+
+
 
   return (
     <Card
       size="sm"
-      className={`gap-1! w-32 h-32 p-0! justify-center ${className}`}
+      className={`relative gap-1! w-32 h-32 px-0! py-2! justify-between ${className} `}
+      tabIndex={0}
     >
       <CardHeader className="mb-0">
-        <CardTitle className="text-center text-lg">{name}</CardTitle>
+        {isEditingName ? (
+          <input
+            autoFocus
+            type="text"
+            value={nameInputValue}
+            onChange={(e) => setNameInputValue(e.target.value)}
+            onBlur={saveName}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                saveName();
+              }
+
+              if (e.key === "Escape") {
+                cancelNameEdit();
+              }
+            }}
+            className="w-full text-center text-[clamp(0.8rem,1.8vw,1rem)] leading-none bg-transparent border-0 outline-none"
+          />
+        ) : (
+          <CardTitle className="text-center text-[clamp(0.8rem,1.8vw,1rem)] leading-none" onClick={() => setIsEditingName(true)}>
+            {name}
+          </CardTitle>
+        )}
       </CardHeader>
 
       <CardContent className="text-2xl font-bold text-center overflow-hidden">
-        {isEditing ? (
+        {isEditingNum ? (
           <input
             autoFocus
             type="text"
             inputMode="numeric"
             value={inputValue}
-            placeholder={value === 0 ? "0" : undefined}
+            placeholder={currentValue === 0 ? "0" : undefined}
             onFocus={(e) => e.target.select()}
             onChange={(e) => {
-              // Optional: restrict to integers and negatives
               const v = e.target.value;
               if (/^-?\d*$/.test(v)) {
                 setInputValue(v);
@@ -105,46 +141,77 @@ const Counter = ({
             type="button"
             className="cursor-pointer w-full text-center"
             onClick={() => {
-              setInputValue(value === 0 ? "" : String(value));
-              setIsEditing(true);
+              setInputValue(currentValue === 0 ? "" : String(currentValue));
+              setIsEditingNum(true);
             }}
           >
-            {value}
+            {currentValue}
           </button>
         )}
       </CardContent>
 
-      <CardFooter className="grid grid-cols-3 gap-0.5">
-        <Button
-          variant="secondary"
-          onClick={() => setValue(value - 1)}
-        >
-          <HugeiconsIcon icon={MinusSignIcon} />
-        </Button>
+      <CardFooter className="pt-0! justify-center">
+        <ButtonGroup className="">
+          <Button
+            variant="secondary"
+            onClick={() => updateValue(currentValue - 1)}
+          >
+            <HugeiconsIcon icon={MinusSignIcon} />
+          </Button>
 
-        <Button
-          variant="destructive"
-          onClick={() => setValue(0)}
-        >
-          <HugeiconsIcon icon={EqualSignIcon} />
-        </Button>
+          <ResetButton onReset={() => updateValue(0)} />
 
-        <Button
-          variant="secondary"
-          onClick={() => setValue(value + 1)}
-        >
-          <HugeiconsIcon icon={PlusSignIcon} />
-        </Button>
+          <Button
+            variant="secondary"
+            onClick={() => updateValue(currentValue + 1)}
+          >
+            <HugeiconsIcon icon={PlusSignIcon} />
+          </Button>
+        </ButtonGroup>
+        <span className="absolute top-0 right-0">
+          <DeleteButton onDelete={() => removeCounter?.()} />
+        </span>
       </CardFooter>
     </Card>
   );
 };
 
-const CounterList = ({ children }: { children: React.ReactNode }) => {
+const CounterList = ({ children, className }: { children: React.ReactNode; className?: string }) => {
   return (
-    <div className="space-y-4 flex flex-wrap gap-4 justify-center">
+    <div className={`space-y-4 flex flex-wrap gap-4 justify-center ${className}`}>
       {children}
     </div>
+  )
+}
+
+const DeleteButton = ({ onDelete }: { onDelete: () => void }) => {
+  return (
+    <div className=" absolute top-0 right-0 opacity-0 hover:opacity-100 focus:opacity-100 transition-opacity z-50">
+      <Button
+        variant="link"
+        size="icon"
+        onClick={onDelete}
+        className="text-destructive"
+      >
+        <HugeiconsIcon icon={Delete02Icon} />
+      </Button>
+    </div>
+  )
+}
+
+// not the same as delete button, this is for resetting the counter to 0 without deleting it
+const ResetButton = ({ onReset }: { onReset: () => void }) => {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button variant="destructive" size="icon" onClick={onReset}>
+          <HugeiconsIcon icon={EqualSignIcon} />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>
+        <p>Reset</p>
+      </TooltipContent>
+    </Tooltip>
   )
 }
 
