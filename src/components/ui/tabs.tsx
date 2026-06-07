@@ -4,6 +4,25 @@ import { Tabs as TabsPrimitive } from "radix-ui"
 
 import { cn } from "@/lib/utils"
 
+
+const TabSeparator = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => {
+  return (
+    <div
+      data-slot="tabs-separator"
+      className={cn(
+        "shrink-0 bg-border",
+        "group-data-horizontal/tabs:h-5 group-data-horizontal/tabs:w-px",
+        "group-data-vertical/tabs:h-px group-data-vertical/tabs:w-full mx-1",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+export { TabSeparator }
+
+
 function Tabs({
   className,
   orientation = "horizontal",

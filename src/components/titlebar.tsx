@@ -1,48 +1,22 @@
-import { Cancel01Icon, MinusSignIcon, PinIcon, PinOffIcon, Settings01Icon, OneSquareIcon, LockedIcon, Timer01Icon, StopWatchIcon } from "@hugeicons/core-free-icons";
+import { Cancel01Icon, MinusSignIcon, PinIcon, PinOffIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { LogicalSize } from "@tauri-apps/api/dpi";
 import { Button } from "@/components/ui/button"
 import { ButtonGroup } from "@/components/ui/button-group"
 import { useEffect } from "react";
-import { Ellipsis, type LucideIcon } from "lucide-react";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger, TabSeparator } from "@/components/ui/tabs";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
-import { useAppState, IN_DEV } from "@/AppState";
+import { useAppState } from "@/AppState";
+import { routes } from "@/Routes";
 
 const buttonSize = 20;
-
-type TabIcon =
-  | { type: "lucide"; icon: LucideIcon }
-  | { type: "huge"; icon: any };
-
-type TabConfig = {
-  width?: number;
-  height?: number;
-  name?: string;
-  icon: TabIcon;
-  loc: string;
-};
-
-const tabs: Record<string, TabConfig> = {
-  // settings: { width: 300, height: 480, icon: Settings01Icon, loc: "/settings" },
-  // home: { width: 650, height: 375, name: "Home", icon: Home07Icon, loc: "/" },
-  counters: { width: 475, height: 375, name: "Counters", icon: { icon: OneSquareIcon, type: "huge" }, loc: "/counters" },
-  timers: { width: 475, height: 375, name: "Timers", icon: { icon: Timer01Icon, type: "huge" }, loc: "/timers" },
-  stopwatches: { width: 475, height: 375, name: "Stopwatch", icon: { icon: StopWatchIcon, type: "huge" }, loc: "/stopwatches" },
-  // auth: { width: 400, height: 300, name: "Auth", icon: LockedIcon, loc: "/auth" },
-  allTools: { width: 650, height: 375, icon: { icon: Ellipsis, type: "lucide" }, loc: "/all-tools" },
-};
 
 const getTabKeyForPath = (pathname: string) =>
   pathname.startsWith("/auth")
     ? "auth"
-    : Object.entries(tabs).find(([, tab]) => tab.loc === pathname)?.[0] ?? null;
-
-if (IN_DEV) {
-  // tabs.debug = { icon: Bug02Icon, loc: "/debug" };
-}
+    : Object.entries(routes).find(([, tab]) => tab.loc === pathname)?.[0] ?? null;
 
 const Titlebar = () => {
   const isPinned = useAppState((state) => state.alwaysOnTop);
@@ -63,7 +37,7 @@ const Titlebar = () => {
   }
 
   const handleTabChange = (value: string) => {
-    const tab = tabs[value];
+    const tab = routes[value];
 
     if (tab) {
       setActiveTab(value);
@@ -84,8 +58,8 @@ const Titlebar = () => {
       return;
     }
 
-    const fallbackTab = Object.keys(tabs)[0];
-    const tab = tabs[savedActiveTab] ?? tabs[fallbackTab];
+    const fallbackTab = Object.keys(routes)[0];
+    const tab = routes[savedActiveTab] ?? routes[fallbackTab];
 
     if (tab) {
       navigate(tab.loc, { replace: true });
@@ -105,7 +79,7 @@ const Titlebar = () => {
       return;
     }
 
-    const tab = tabs[activeTab];
+    const tab = routes[activeTab];
 
     if (!tab || tab.width === undefined || tab.height === undefined) {
       return;
@@ -142,7 +116,7 @@ const Titlebar = () => {
       className="font-garet titlebar font-bold flex justify-between h-10 items-center bg-[#181818] text-white select-none border-b px-1 "
       data-tauri-drag-region>
       <div data-tauri-drag-region className="sm:pr-4 flex items-center gap-2 text-xs ml-1" >
-        <img src="/icon-transparent.png" alt="Icon" className="w-6 h-6 select-none pointer-events-none" />
+        <img src="/icon-transparent.png" alt="Icon" className="aspect-square w-6 h-6 select-none pointer-events-none" />
         <span className="hidden sm:block">Kat's Tools</span>
       </div>
 
@@ -150,17 +124,23 @@ const Titlebar = () => {
 
       <Tabs value={activeTab ?? undefined} onValueChange={handleTabChange}>
         <TabsList >
-          {Object.entries(tabs).map(([key, tab]) => {
+          {Object.entries(routes).map(([key, tab]) => {
             const Icon = tab.icon;
             return (
-              <TabsTrigger key={key} value={key}>
-                {Icon.type === "lucide" ? (
-                  <Icon.icon size={buttonSize} />
-                ) : Icon.type === "huge" ? (
-                  <HugeiconsIcon icon={Icon.icon} size={buttonSize} />
-                ) : null}
-                {tab.name && <span className="hidden sm:block">{tab.name}</span>}
-              </TabsTrigger>
+              <>
+                <TabsTrigger key={key} value={key}>
+                  {/* switch based on icon type */}
+                  {Icon.type === "lucide" ? (
+                    <Icon.icon className="w-4 h-4 sm:w-5 sm:h-5" />
+                  ) : Icon.type === "huge" ? (
+                    <HugeiconsIcon icon={Icon.icon} size={18} />
+                  ) : (
+                    Icon.icon
+                  )}
+                  {tab.name && <span className="hidden sm:block">{tab.name}</span>}
+                </TabsTrigger>
+                {tab === routes.home && <TabSeparator />}
+              </>
             );
           })}
         </TabsList>
