@@ -26,8 +26,13 @@ const tabs: Record<string, TabConfig> = {
   counters: { width: 475, height: 375, name: "Counters", icon: OneSquareIcon, loc: "/counters" },
   timers: { width: 475, height: 375, name: "Timers", icon: Timer01Icon, loc: "/timers" },
   stopwatches: { width: 475, height: 375, name: "Stopwatch", icon: StopWatchIcon, loc: "/stopwatches" },
-  auth: { width: 400, height: 300, name: "Auth", icon: LockedIcon, loc: "/auth" },
+  // auth: { width: 400, height: 300, name: "Auth", icon: LockedIcon, loc: "/auth" },
 };
+
+const getTabKeyForPath = (pathname: string) =>
+  pathname.startsWith("/auth")
+    ? "auth"
+    : Object.entries(tabs).find(([, tab]) => tab.loc === pathname)?.[0] ?? null;
 
 if (IN_DEV) {
   // tabs.debug = { icon: Bug02Icon, loc: "/debug" };
@@ -35,14 +40,14 @@ if (IN_DEV) {
 
 const Titlebar = () => {
   const isPinned = useAppState((state) => state.alwaysOnTop);
+  const savedActiveTab = useAppState((state) => state.activeTab);
   const hasHydrated = useAppState((state) => state.hasHydrated);
   const setAlwaysOnTop = useAppState((state) => state.setAlwaysOnTop);
+  const setActiveTab = useAppState((state) => state.setActiveTab);
   const setWindowSize = useAppState((state) => state.setWindowSize);
   const location = useLocation();
   const navigate = useNavigate();
-  const activeTab = location.pathname.startsWith("/auth")
-    ? "auth"
-    : Object.entries(tabs).find(([, tab]) => tab.loc === location.pathname)?.[0] ?? null;
+  const activeTab = getTabKeyForPath(location.pathname);
 
   const togglePin = async () => {
     const window = await getCurrentWindow();
@@ -55,6 +60,7 @@ const Titlebar = () => {
     const tab = tabs[value];
 
     if (tab) {
+      setActiveTab(value);
       navigate(tab.loc);
     }
   }
@@ -66,6 +72,27 @@ const Titlebar = () => {
 
     void getCurrentWindow().setAlwaysOnTop(isPinned);
   }, [hasHydrated, isPinned]);
+
+  useEffect(() => {
+    if (!hasHydrated || activeTab !== null) {
+      return;
+    }
+
+    const fallbackTab = Object.keys(tabs)[0];
+    const tab = tabs[savedActiveTab] ?? tabs[fallbackTab];
+
+    if (tab) {
+      navigate(tab.loc, { replace: true });
+    }
+  }, [activeTab, hasHydrated, navigate, savedActiveTab]);
+
+  useEffect(() => {
+    if (!hasHydrated || activeTab === null || activeTab === savedActiveTab) {
+      return;
+    }
+
+    setActiveTab(activeTab);
+  }, [activeTab, hasHydrated, savedActiveTab, setActiveTab]);
 
   useEffect(() => {
     if (!hasHydrated || activeTab === null) {

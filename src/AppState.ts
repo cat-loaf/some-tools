@@ -39,6 +39,7 @@ type PersistedAppState = {
   timers: Timer[];
   stopwatches: Stopwatch[];
   alwaysOnTop: boolean;
+  activeTab: string;
   windowSize: WindowSize | null;
 };
 
@@ -67,6 +68,7 @@ type AppState = PersistedAppState & {
   removeStopwatch: (id: string) => void;
   removeAllStopwatches: () => void;
   setAlwaysOnTop: (alwaysOnTop: boolean) => void;
+  setActiveTab: (activeTab: string) => void;
   setWindowSize: (windowSize: WindowSize) => void;
   setHasHydrated: (hasHydrated: boolean) => void;
   setFileLoadStatus: (
@@ -166,6 +168,7 @@ export const useAppState = create<AppState>()(
       timers: [],
       stopwatches: [],
       alwaysOnTop: true,
+      activeTab: "counters",
       windowSize: null,
       hasHydrated: false,
       fileLoadStatus: "pending",
@@ -311,6 +314,7 @@ export const useAppState = create<AppState>()(
         })),
       removeAllStopwatches: () => set({ stopwatches: [] }),
       setAlwaysOnTop: (alwaysOnTop) => set({ alwaysOnTop }),
+      setActiveTab: (activeTab) => set({ activeTab }),
       setWindowSize: (windowSize) => set({ windowSize }),
       setHasHydrated: (hasHydrated) => set({ hasHydrated }),
       setFileLoadStatus: (fileLoadStatus, fileLoadFinishedAt) =>
@@ -324,6 +328,7 @@ export const useAppState = create<AppState>()(
         timers: state.timers,
         stopwatches: state.stopwatches,
         alwaysOnTop: state.alwaysOnTop,
+        activeTab: state.activeTab,
         windowSize: state.windowSize,
       }),
       onRehydrateStorage: (state) => (hydratedState, error) => {
