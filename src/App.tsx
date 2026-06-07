@@ -5,6 +5,7 @@ import HomePage from "@/pages/home";
 import SettingsPage from "@/pages/settings";
 import CountersPage from "@/pages/counters";
 import DebugPage from "@/pages/debug";
+import AuthenticatorsPage from "@/pages/authenticators";
 import { Toaster } from "@/components/ui/sonner";
 
 const App = () => {
@@ -19,6 +20,7 @@ const App = () => {
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/counters" element={<CountersPage />} />
             <Route path="/debug" element={<DebugPage />} />
+            <Route path="/auth" element={<AuthenticatorsPage />} />
           </Routes>
         </div>
       </AnimatePresence>

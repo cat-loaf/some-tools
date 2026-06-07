@@ -1,4 +1,4 @@
-import { Cancel01Icon, MinusSignIcon, PinIcon, PinOffIcon, Settings01Icon, OneSquareIcon, Home07Icon, Bug02Icon } from "@hugeicons/core-free-icons";
+import { Cancel01Icon, MinusSignIcon, PinIcon, PinOffIcon, Settings01Icon, OneSquareIcon, Home07Icon, Bug02Icon, LockedIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { LogicalSize } from "@tauri-apps/api/dpi";
@@ -24,6 +24,7 @@ const tabs: Record<ActiveTab, TabConfig> = {
   settings: { width: 300, height: 480, icon: Settings01Icon, loc: "/settings" },
   home: { width: 650, height: 375, name: "Home", icon: Home07Icon, loc: "/" },
   counters: { width: 475, height: 375, name: "Counters", icon: OneSquareIcon, loc: "/counters" },
+  auth: { width: 400, height: 300, name: "Auth", icon: LockedIcon, loc: "/auth" },
 };
 
 if (IN_DEV) {

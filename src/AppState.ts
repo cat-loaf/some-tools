@@ -14,7 +14,7 @@ export type Counter = {
   value: number;
 };
 
-export type ActiveTab = "settings" | "home" | "counters" | string;
+export type ActiveTab = "settings" | "home" | "counters" | "auth" | string;
 
 export type WindowSize = {
   width: number;
