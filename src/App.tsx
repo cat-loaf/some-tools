@@ -4,6 +4,8 @@ import { AnimatePresence } from "framer-motion"
 import HomePage from "@/pages/home";
 import SettingsPage from "@/pages/settings";
 import CountersPage from "@/pages/counters";
+import TimersPage from "@/pages/timers";
+import StopwatchesPage from "@/pages/stopwatches";
 import DebugPage from "@/pages/debug";
 import AuthenticatorsPage from "@/pages/authenticators";
 import { Toaster } from "@/components/ui/sonner";
@@ -19,6 +21,8 @@ const App = () => {
             <Route path="/" element={<HomePage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/counters" element={<CountersPage />} />
+            <Route path="/timers" element={<TimersPage />} />
+            <Route path="/stopwatches" element={<StopwatchesPage />} />
             <Route path="/debug" element={<DebugPage />} />
             <Route path="/auth" element={<AuthenticatorsPage />} />
           </Routes>

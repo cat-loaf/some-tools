@@ -14,7 +14,20 @@ export type Counter = {
   value: number;
 };
 
-export type ActiveTab = "settings" | "home" | "counters" | "auth" | string;
+export type Timer = {
+  id: string;
+  name: string;
+  durationSeconds: number;
+  remainingSeconds: number;
+  startedAt: number | null;
+};
+
+export type Stopwatch = {
+  id: string;
+  name: string;
+  elapsedMs: number;
+  startedAt: number | null;
+};
 
 export type WindowSize = {
   width: number;
@@ -23,8 +36,9 @@ export type WindowSize = {
 
 type PersistedAppState = {
   counters: Counter[];
+  timers: Timer[];
+  stopwatches: Stopwatch[];
   alwaysOnTop: boolean;
-  activeTab: ActiveTab;
   windowSize: WindowSize | null;
 };
 
@@ -37,8 +51,22 @@ type AppState = PersistedAppState & {
   renameCounter: (id: string, name: string) => void;
   removeCounter: (id: string) => void;
   removeAllCounters: () => void;
+  addTimer: () => void;
+  renameTimer: (id: string, name: string) => void;
+  setTimerDuration: (id: string, durationSeconds: number) => void;
+  startTimer: (id: string) => void;
+  pauseTimer: (id: string) => void;
+  resetTimer: (id: string) => void;
+  removeTimer: (id: string) => void;
+  removeAllTimers: () => void;
+  addStopwatch: () => void;
+  renameStopwatch: (id: string, name: string) => void;
+  startStopwatch: (id: string) => void;
+  pauseStopwatch: (id: string) => void;
+  resetStopwatch: (id: string) => void;
+  removeStopwatch: (id: string) => void;
+  removeAllStopwatches: () => void;
   setAlwaysOnTop: (alwaysOnTop: boolean) => void;
-  setActiveTab: (activeTab: ActiveTab) => void;
   setWindowSize: (windowSize: WindowSize) => void;
   setHasHydrated: (hasHydrated: boolean) => void;
   setFileLoadStatus: (
@@ -52,6 +80,30 @@ const createCounter = (index: number): Counter => ({
   name: `Counter ${index}`,
   value: 0,
 });
+
+const createTimer = (index: number): Timer => ({
+  id: crypto.randomUUID(),
+  name: `Timer ${index}`,
+  durationSeconds: 300,
+  remainingSeconds: 300,
+  startedAt: null,
+});
+
+const createStopwatch = (index: number): Stopwatch => ({
+  id: crypto.randomUUID(),
+  name: `Stopwatch ${index}`,
+  elapsedMs: 0,
+  startedAt: null,
+});
+
+const getTimerRemainingSeconds = (timer: Timer, now = Date.now()) => {
+  if (timer.startedAt === null) {
+    return timer.remainingSeconds;
+  }
+
+  const elapsedSeconds = Math.floor((now - timer.startedAt) / 1000);
+  return Math.max(0, timer.remainingSeconds - elapsedSeconds);
+};
 
 let storePromise: Promise<Store> | null = null;
 
@@ -111,8 +163,9 @@ export const useAppState = create<AppState>()(
   persist(
     (set) => ({
       counters: [],
+      timers: [],
+      stopwatches: [],
       alwaysOnTop: true,
-      activeTab: "home",
       windowSize: null,
       hasHydrated: false,
       fileLoadStatus: "pending",
@@ -138,8 +191,126 @@ export const useAppState = create<AppState>()(
           counters: state.counters.filter((counter) => counter.id !== id),
         })),
       removeAllCounters: () => set({ counters: [] }),
+      addTimer: () =>
+        set((state) => ({
+          timers: [...state.timers, createTimer(state.timers.length + 1)],
+        })),
+      renameTimer: (id, name) =>
+        set((state) => ({
+          timers: state.timers.map((timer) =>
+            timer.id === id ? { ...timer, name } : timer,
+          ),
+        })),
+      setTimerDuration: (id, durationSeconds) =>
+        set((state) => ({
+          timers: state.timers.map((timer) =>
+            timer.id === id
+              ? {
+                ...timer,
+                durationSeconds,
+                remainingSeconds: durationSeconds,
+                startedAt: null,
+              }
+              : timer,
+          ),
+        })),
+      startTimer: (id) =>
+        set((state) => ({
+          timers: state.timers.map((timer) => {
+            if (timer.id !== id || timer.startedAt !== null) {
+              return timer;
+            }
+
+            const remainingSeconds =
+              timer.remainingSeconds <= 0
+                ? timer.durationSeconds
+                : timer.remainingSeconds;
+
+            return { ...timer, remainingSeconds, startedAt: Date.now() };
+          }),
+        })),
+      pauseTimer: (id) =>
+        set((state) => ({
+          timers: state.timers.map((timer) =>
+            timer.id === id
+              ? {
+                ...timer,
+                remainingSeconds: getTimerRemainingSeconds(timer),
+                startedAt: null,
+              }
+              : timer,
+          ),
+        })),
+      resetTimer: (id) =>
+        set((state) => ({
+          timers: state.timers.map((timer) =>
+            timer.id === id
+              ? {
+                ...timer,
+                remainingSeconds: timer.durationSeconds,
+                startedAt: null,
+              }
+              : timer,
+          ),
+        })),
+      removeTimer: (id) =>
+        set((state) => ({
+          timers: state.timers.filter((timer) => timer.id !== id),
+        })),
+      removeAllTimers: () => set({ timers: [] }),
+      addStopwatch: () =>
+        set((state) => ({
+          stopwatches: [
+            ...state.stopwatches,
+            createStopwatch(state.stopwatches.length + 1),
+          ],
+        })),
+      renameStopwatch: (id, name) =>
+        set((state) => ({
+          stopwatches: state.stopwatches.map((stopwatch) =>
+            stopwatch.id === id ? { ...stopwatch, name } : stopwatch,
+          ),
+        })),
+      startStopwatch: (id) =>
+        set((state) => ({
+          stopwatches: state.stopwatches.map((stopwatch) =>
+            stopwatch.id === id && stopwatch.startedAt === null
+              ? { ...stopwatch, startedAt: Date.now() }
+              : stopwatch,
+          ),
+        })),
+      pauseStopwatch: (id) =>
+        set((state) => ({
+          stopwatches: state.stopwatches.map((stopwatch) =>
+            stopwatch.id === id && stopwatch.startedAt !== null
+              ? {
+                ...stopwatch,
+                elapsedMs: stopwatch.elapsedMs + Date.now() - stopwatch.startedAt,
+                startedAt: null,
+              }
+              : stopwatch,
+          ),
+        })),
+      resetStopwatch: (id) =>
+        set((state) => ({
+          stopwatches: state.stopwatches.map((stopwatch) =>
+            stopwatch.id === id
+              ? {
+                ...stopwatch,
+                elapsedMs: 0,
+                startedAt: null,
+              }
+              : stopwatch,
+          ),
+        })),
+      removeStopwatch: (id) =>
+        set((state) => ({
+          stopwatches: state.stopwatches.filter(
+            (stopwatch) => stopwatch.id !== id,
+          ),
+        })),
+      removeAllStopwatches: () => set({ stopwatches: [] }),
       setAlwaysOnTop: (alwaysOnTop) => set({ alwaysOnTop }),
-      setActiveTab: (activeTab) => set({ activeTab }),
       setWindowSize: (windowSize) => set({ windowSize }),
       setHasHydrated: (hasHydrated) => set({ hasHydrated }),
       setFileLoadStatus: (fileLoadStatus, fileLoadFinishedAt) =>
@@ -150,8 +321,9 @@ export const useAppState = create<AppState>()(
       storage: createJSONStorage(createAppStorage),
       partialize: (state) => ({
         counters: state.counters,
+        timers: state.timers,
+        stopwatches: state.stopwatches,
         alwaysOnTop: state.alwaysOnTop,
-        activeTab: state.activeTab,
         windowSize: state.windowSize,
       }),
       onRehydrateStorage: (state) => (hydratedState, error) => {

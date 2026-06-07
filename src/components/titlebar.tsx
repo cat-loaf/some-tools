@@ -1,4 +1,4 @@
-import { Cancel01Icon, MinusSignIcon, PinIcon, PinOffIcon, Settings01Icon, OneSquareIcon, Home07Icon, Bug02Icon, LockedIcon } from "@hugeicons/core-free-icons";
+import { Cancel01Icon, MinusSignIcon, PinIcon, PinOffIcon, Settings01Icon, OneSquareIcon, LockedIcon, Timer01Icon, StopWatchIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { LogicalSize } from "@tauri-apps/api/dpi";
@@ -6,9 +6,9 @@ import { Button } from "@/components/ui/button"
 import { ButtonGroup } from "@/components/ui/button-group"
 import { useEffect } from "react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
-import { type ActiveTab, useAppState, IN_DEV } from "@/AppState";
+import { useAppState, IN_DEV } from "@/AppState";
 
 const buttonSize = 20;
 
@@ -20,25 +20,29 @@ type TabConfig = {
   loc: string;
 };
 
-const tabs: Record<ActiveTab, TabConfig> = {
-  settings: { width: 300, height: 480, icon: Settings01Icon, loc: "/settings" },
-  home: { width: 650, height: 375, name: "Home", icon: Home07Icon, loc: "/" },
+const tabs: Record<string, TabConfig> = {
+  // settings: { width: 300, height: 480, icon: Settings01Icon, loc: "/settings" },
+  // home: { width: 650, height: 375, name: "Home", icon: Home07Icon, loc: "/" },
   counters: { width: 475, height: 375, name: "Counters", icon: OneSquareIcon, loc: "/counters" },
+  timers: { width: 475, height: 375, name: "Timers", icon: Timer01Icon, loc: "/timers" },
+  stopwatches: { width: 475, height: 375, name: "Stopwatch", icon: StopWatchIcon, loc: "/stopwatches" },
   auth: { width: 400, height: 300, name: "Auth", icon: LockedIcon, loc: "/auth" },
 };
 
 if (IN_DEV) {
-  tabs.debug = { icon: Bug02Icon, loc: "/debug" };
+  // tabs.debug = { icon: Bug02Icon, loc: "/debug" };
 }
 
 const Titlebar = () => {
-  const activeTab = useAppState((state) => state.activeTab);
   const isPinned = useAppState((state) => state.alwaysOnTop);
   const hasHydrated = useAppState((state) => state.hasHydrated);
-  const setActiveTab = useAppState((state) => state.setActiveTab);
   const setAlwaysOnTop = useAppState((state) => state.setAlwaysOnTop);
   const setWindowSize = useAppState((state) => state.setWindowSize);
+  const location = useLocation();
   const navigate = useNavigate();
+  const activeTab = location.pathname.startsWith("/auth")
+    ? "auth"
+    : Object.entries(tabs).find(([, tab]) => tab.loc === location.pathname)?.[0] ?? null;
 
   const togglePin = async () => {
     const window = await getCurrentWindow();
@@ -48,8 +52,10 @@ const Titlebar = () => {
   }
 
   const handleTabChange = (value: string) => {
-    if (value in tabs) {
-      setActiveTab(value as ActiveTab);
+    const tab = tabs[value];
+
+    if (tab) {
+      navigate(tab.loc);
     }
   }
 
@@ -62,25 +68,18 @@ const Titlebar = () => {
   }, [hasHydrated, isPinned]);
 
   useEffect(() => {
-    if (!hasHydrated) {
+    if (!hasHydrated || activeTab === null) {
       return;
     }
 
     const tab = tabs[activeTab];
-    const appWindow = getCurrentWindow();
 
-    navigate(tab.loc);
-
-    if (tab.width === undefined || tab.height === undefined) {
+    if (!tab || tab.width === undefined || tab.height === undefined) {
       return;
     }
 
-    const tabWidth = tab.width;
-    const tabHeight = tab.height;
-
-    void appWindow.setSize(new LogicalSize(tabWidth, tabHeight));
-
-  }, [activeTab, hasHydrated, navigate]);
+    void getCurrentWindow().setSize(new LogicalSize(tab.width, tab.height));
+  }, [activeTab, hasHydrated]);
 
   useEffect(() => {
     if (!hasHydrated) {
@@ -116,7 +115,7 @@ const Titlebar = () => {
 
       {/* <div data-tauri-drag-region className="flex-1 h-full" /> */}
 
-      <Tabs value={activeTab} onValueChange={handleTabChange}>
+      <Tabs value={activeTab ?? undefined} onValueChange={handleTabChange}>
         <TabsList >
           {Object.entries(tabs).map(([key, tab]) => (
             <TabsTrigger key={key} value={key}>
