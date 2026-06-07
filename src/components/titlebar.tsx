@@ -5,6 +5,7 @@ import { LogicalSize } from "@tauri-apps/api/dpi";
 import { Button } from "@/components/ui/button"
 import { ButtonGroup } from "@/components/ui/button-group"
 import { useEffect } from "react";
+import { Ellipsis, type LucideIcon } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
@@ -12,21 +13,26 @@ import { useAppState, IN_DEV } from "@/AppState";
 
 const buttonSize = 20;
 
+type TabIcon =
+  | { type: "lucide"; icon: LucideIcon }
+  | { type: "huge"; icon: any };
+
 type TabConfig = {
   width?: number;
   height?: number;
   name?: string;
-  icon: typeof Settings01Icon;
+  icon: TabIcon;
   loc: string;
 };
 
 const tabs: Record<string, TabConfig> = {
   // settings: { width: 300, height: 480, icon: Settings01Icon, loc: "/settings" },
   // home: { width: 650, height: 375, name: "Home", icon: Home07Icon, loc: "/" },
-  counters: { width: 475, height: 375, name: "Counters", icon: OneSquareIcon, loc: "/counters" },
-  timers: { width: 475, height: 375, name: "Timers", icon: Timer01Icon, loc: "/timers" },
-  stopwatches: { width: 475, height: 375, name: "Stopwatch", icon: StopWatchIcon, loc: "/stopwatches" },
+  counters: { width: 475, height: 375, name: "Counters", icon: { icon: OneSquareIcon, type: "huge" }, loc: "/counters" },
+  timers: { width: 475, height: 375, name: "Timers", icon: { icon: Timer01Icon, type: "huge" }, loc: "/timers" },
+  stopwatches: { width: 475, height: 375, name: "Stopwatch", icon: { icon: StopWatchIcon, type: "huge" }, loc: "/stopwatches" },
   // auth: { width: 400, height: 300, name: "Auth", icon: LockedIcon, loc: "/auth" },
+  allTools: { width: 650, height: 375, icon: { icon: Ellipsis, type: "lucide" }, loc: "/all-tools" },
 };
 
 const getTabKeyForPath = (pathname: string) =>
@@ -144,12 +150,19 @@ const Titlebar = () => {
 
       <Tabs value={activeTab ?? undefined} onValueChange={handleTabChange}>
         <TabsList >
-          {Object.entries(tabs).map(([key, tab]) => (
-            <TabsTrigger key={key} value={key}>
-              <HugeiconsIcon icon={tab.icon} size={buttonSize} />
-              {tab.name && <span className="hidden sm:block">{tab.name}</span>}
-            </TabsTrigger>
-          ))}
+          {Object.entries(tabs).map(([key, tab]) => {
+            const Icon = tab.icon;
+            return (
+              <TabsTrigger key={key} value={key}>
+                {Icon.type === "lucide" ? (
+                  <Icon.icon size={buttonSize} />
+                ) : Icon.type === "huge" ? (
+                  <HugeiconsIcon icon={Icon.icon} size={buttonSize} />
+                ) : null}
+                {tab.name && <span className="hidden sm:block">{tab.name}</span>}
+              </TabsTrigger>
+            );
+          })}
         </TabsList>
       </Tabs>
 
