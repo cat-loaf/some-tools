@@ -111,6 +111,12 @@ const Titlebar = () => {
     };
   }, [hasHydrated, setWindowSize]);
 
+  const isFirstTabAfterHome = activeTab === Object.keys(routes)[2];
+  const isHomeTab = activeTab === "home";
+  const titleMarginClass = "transition-all " + (isHomeTab ? "ml-1 mr-0"
+    : isFirstTabAfterHome ? "ml-0 mr-1"
+      : "");
+
   return (
     <div
       className="font-garet titlebar font-bold flex justify-between h-10 items-center bg-[#181818] text-white select-none border-b px-1 "
@@ -139,7 +145,7 @@ const Titlebar = () => {
                   )}
                   {tab.name && <span className="hidden sm:block">{tab.name}</span>}
                 </TabsTrigger>
-                {tab === routes.home && <TabSeparator />}
+                {tab === routes.home && <TabSeparator className={titleMarginClass} />}
               </>
             );
           })}

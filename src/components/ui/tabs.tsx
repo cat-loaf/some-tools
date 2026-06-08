@@ -12,7 +12,7 @@ const TabSeparator = ({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
       className={cn(
         "shrink-0 bg-border",
         "group-data-horizontal/tabs:h-5 group-data-horizontal/tabs:w-px",
-        "group-data-vertical/tabs:h-px group-data-vertical/tabs:w-full mx-1",
+        "group-data-vertical/tabs:h-px group-data-vertical/tabs:w-full",
         className
       )}
       {...props}

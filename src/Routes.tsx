@@ -1,7 +1,7 @@
 import { Home07Icon, Settings01Icon, OneSquareIcon, Timer01Icon, StopWatchIcon } from "@hugeicons/core-free-icons";
 import { Bug, Ellipsis, type LucideIcon } from "lucide-react";
 import { IN_DEV } from "@/AppState";
-
+import { type MultiIcon } from "@/lib/icons";
 
 import HomePage from "@/pages/home";
 import SettingsPage from "@/pages/settings";
@@ -13,10 +13,7 @@ import AuthenticatorsPage from "@/pages/authenticators";
 
 
 
-export type MultiIcon =
-  | { type: "lucide"; icon: LucideIcon }
-  | { type: "huge"; icon: any }
-  | { type: "custom"; icon: React.ReactNode };
+
 
 export type TabConfig = {
   width?: number;
